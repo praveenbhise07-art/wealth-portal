@@ -19,16 +19,22 @@ variable "app_subnet_id" {
   type = string
 }
 
+resource "random_string" "app_suffix" {
+  length  = 6
+  upper   = false
+  special = false
+}
+
 resource "azurerm_service_plan" "plan" {
   name                = "asp-${var.app_name}-${var.environment}"
   location            = var.location
   resource_group_name = var.resource_group_name
   os_type             = "Linux"
-  sku_name            = "B1"
+  sku_name            = "F1"
 }
 
 resource "azurerm_linux_web_app" "web" {
-  name                      = "app-${var.app_name}-${var.environment}"
+  name                      = "app-${var.app_name}-${var.environment}-${random_string.app_suffix.result}"
   location                  = var.location
   resource_group_name       = var.resource_group_name
   service_plan_id           = azurerm_service_plan.plan.id
