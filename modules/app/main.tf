@@ -1,22 +1,8 @@
 # modules/app/main.tf
-variable "resource_group_name" {
-  type = string
-}
-
-variable "location" {
-  type = string
-}
-
-variable "app_name" {
-  type = string
-}
-
-variable "environment" {
-  type = string
-}
-
-variable "app_subnet_id" {
-  type = string
+resource "random_string" "app_suffix" {
+  length  = 6
+  upper   = false
+  special = false
 }
 
 resource "azurerm_service_plan" "plan" {
@@ -28,7 +14,7 @@ resource "azurerm_service_plan" "plan" {
 }
 
 resource "azurerm_linux_web_app" "web" {
-  name                      = "app-${var.app_name}-${var.environment}"
+  name                      = "app-${var.app_name}-${var.environment}-${random_string.app_suffix.result}"
   location                  = var.location
   resource_group_name       = var.resource_group_name
   service_plan_id           = azurerm_service_plan.plan.id
