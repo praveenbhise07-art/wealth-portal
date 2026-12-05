@@ -79,8 +79,7 @@ stages:
 
                 - script: |
                     terraform -chdir=$(workingDir) fmt -check -recursive
-                    terraform -chdir=$(workingDir) validate
-                  displayName: Terraform Format & Validate
+                  displayName: Terraform Format Check
 
                 - task: TerraformTaskV4@4
                   displayName: Terraform Init
@@ -93,6 +92,10 @@ stages:
                     backendAzureRmStorageAccountName: $(tfstateStorageAccount)
                     backendAzureRmContainerName: $(tfstateContainer)
                     backendAzureRmKey: $(tfstateKey)
+
+                - script: |
+                    terraform -chdir=$(workingDir) validate
+                  displayName: Terraform Validate
 
                 - task: TerraformTaskV4@4
                   displayName: Terraform Plan
