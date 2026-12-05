@@ -1,9 +1,9 @@
 # modules/app/main.tf
-variable "resource_group_name" { type = string }
-variable "location" { type = string }
-variable "app_name" { type = string }
-variable "environment" { type = string }
-variable "app_subnet_id" { type = string }
+variable "resource_group_name" {type = string}
+variable "location" {type = string}
+variable "app_name" {type = string}
+variable "environment" {type = string}
+variable "app_subnet_id" {type = string}
 
 
 resource "azurerm_service_plan" "plan" {
