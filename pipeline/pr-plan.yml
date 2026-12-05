@@ -25,7 +25,7 @@ pool:
   vmImage: ubuntu-latest
 
 variables:
-  serviceConnection: 'sc-wealthportal-dev'
+  serviceConnection: 'sc-wealthportal'
   tfstateResourceGroup: 'rg-tfstate'
   tfstateStorageAccount: 'sttfdevportal2026'
   tfstateContainer: 'tfstate'
