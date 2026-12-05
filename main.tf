@@ -1,6 +1,6 @@
 resource "azurerm_resource_group" "main" {
   name     = "rg-${var.app_name}-${var.environment}"
-  location = var.location
+  location =  var.location
 }
 
 module "monitor" {
