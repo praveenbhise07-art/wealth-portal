@@ -30,7 +30,7 @@ variables:
     value: 1.9.8
   - ${{ if eq(parameters.targetEnv, 'dev') }}:
       - name: serviceConnection
-        value: sc-wealthportal-dev
+        value: sc-wealthportal
       - name: tfstateResourceGroup
         value: rg-tfstate
       - name: tfstateStorageAccount
