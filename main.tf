@@ -1,6 +1,6 @@
 resource "azurerm_resource_group" "main" {
   name     = "rg-${var.app_name}-${var.environment}"
-  location =  var.location
+  location = var.location
 }
 
 module "monitor" {
@@ -26,7 +26,7 @@ module "app" {
   app_name            = var.app_name
   environment         = var.environment
   app_subnet_id       = module.network.app_subnet_id
-  }
+}
 
 module "gateway" {
   source              = "./modules/gateway"
