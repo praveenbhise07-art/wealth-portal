@@ -24,15 +24,29 @@ pr:
 pool:
   vmImage: ubuntu-latest
 
+parameters:
+  - name: targetEnv
+    displayName: Target Environment
+    type: string
+    default: dev
+    values:
+      - dev
+      - staging
+
 variables:
   serviceConnection: 'sc-wealthportal'
   tfstateResourceGroup: 'rg-tfstate'
-  tfstateStorageAccount: 'sttfdevportal2026'
   tfstateContainer: 'tfstate'
-  tfstateKey: 'dev.terraform.tfstate'
-  tfvarsFile: 'dev.tfvars'
   workingDir: '$(System.DefaultWorkingDirectory)'
   terraformVersion: '1.9.8'
+  ${{ if eq(parameters.targetEnv, 'dev') }}:
+    tfstateStorageAccount: 'sttfdevportal2026'
+    tfstateKey: 'dev.terraform.tfstate'
+    tfvarsFile: 'dev.tfvars'
+  ${{ if eq(parameters.targetEnv, 'staging') }}:
+    tfstateStorageAccount: 'sttfstageportal2026'
+    tfstateKey: 'staging.terraform.tfstate'
+    tfvarsFile: 'staging.tfvars'
 
 steps:
   - task: TerraformInstaller@1
