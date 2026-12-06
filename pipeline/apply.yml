@@ -15,7 +15,7 @@ parameters:
   - name: targetEnv
     displayName: Target Environment
     type: string
-    default: dev
+    default: staging
     values:
       - dev
       - staging
