@@ -24,47 +24,75 @@ pool:
   vmImage: ubuntu-latest
 
 variables:
-  - name: workingDir
-    value: $(System.DefaultWorkingDirectory)
-  - name: terraformVersion
-    value: 1.9.8
-  - ${{ if eq(parameters.targetEnv, 'dev') }}:
-      - name: serviceConnection
-        value: sc-wealthportal
-      - name: tfstateResourceGroup
-        value: rg-tfstate
-      - name: tfstateStorageAccount
-        value: sttfdevportal2026
-      - name: tfstateContainer
-        value: tfstate
-      - name: tfstateKey
-        value: dev.terraform.tfstate
-      - name: tfvarsFile
-        value: dev.tfvars
-      - name: azdoEnvironment
-        value: wealthportal-dev
-  - ${{ if eq(parameters.targetEnv, 'staging') }}:
-      - name: serviceConnection
-        value: sc-wealthportal-staging
-      - name: tfstateResourceGroup
-        value: rg-tfstate
-      - name: tfstateStorageAccount
-        value: sttfstageportal2026
-      - name: tfstateContainer
-        value: tfstate
-      - name: tfstateKey
-        value: staging.terraform.tfstate
-      - name: tfvarsFile
-        value: staging.tfvars
-      - name: azdoEnvironment
-        value: wealthportal-staging
+  serviceConnection: 'sc-wealthportal'
+  tfstateResourceGroup: 'rg-tfstate'
+  tfstateContainer: 'tfstate'
+  workingDir: '$(System.DefaultWorkingDirectory)'
+  terraformVersion: '1.9.8'
+  ${{ if eq(parameters.targetEnv, 'dev') }}:
+    tfstateStorageAccount: 'sttfdevportal2026'
+    tfstateKey: 'dev.terraform.tfstate'
+    tfvarsFile: 'dev.tfvars'
+    azdoEnvironment: 'wealthportal-dev'
+  ${{ if eq(parameters.targetEnv, 'staging') }}:
+    tfstateStorageAccount: 'sttfstageportal2026'
+    tfstateKey: 'staging.terraform.tfstate'
+    tfvarsFile: 'staging.tfvars'
+    azdoEnvironment: 'wealthportal-staging'
 
 stages:
-  - stage: Deploy_${{ parameters.targetEnv }}
-    displayName: Deploy Terraform (${{ parameters.targetEnv }})
+  - stage: Plan
+    displayName: Plan (${{ parameters.targetEnv }})
     jobs:
-      - deployment: ApplyInfra
-        displayName: Apply Infrastructure
+      - job: TerraformPlan
+        displayName: Format, Init, Validate & Plan
+        steps:
+          - checkout: self
+
+          - task: TerraformInstaller@1
+            displayName: Install Terraform
+            inputs:
+              terraformVersion: $(terraformVersion)
+
+          - script: |
+              terraform -chdir=$(workingDir) fmt -check -recursive
+            displayName: Terraform Format Check
+
+          - task: TerraformTaskV4@4
+            displayName: Terraform Init
+            inputs:
+              provider: azurerm
+              command: init
+              workingDirectory: $(workingDir)
+              backendServiceArm: $(serviceConnection)
+              backendAzureRmResourceGroupName: $(tfstateResourceGroup)
+              backendAzureRmStorageAccountName: $(tfstateStorageAccount)
+              backendAzureRmContainerName: $(tfstateContainer)
+              backendAzureRmKey: $(tfstateKey)
+
+          - script: |
+              terraform -chdir=$(workingDir) validate
+            displayName: Terraform Validate
+
+          - task: TerraformTaskV4@4
+            displayName: Terraform Plan
+            inputs:
+              provider: azurerm
+              command: plan
+              workingDirectory: $(workingDir)
+              environmentServiceNameAzureRM: $(serviceConnection)
+              commandOptions: '-var-file="$(tfvarsFile)" -out=$(workingDir)/tfplan'
+
+          - publish: $(workingDir)/tfplan
+            artifact: tfplan-${{ parameters.targetEnv }}
+            displayName: Publish Terraform Plan Artifact
+
+  - stage: Apply
+    displayName: Apply (${{ parameters.targetEnv }})
+    dependsOn: Plan
+    jobs:
+      - deployment: ApplyInfrastructure
+        displayName: Deploy Infrastructure (${{ parameters.targetEnv }})
         environment: $(azdoEnvironment)
         strategy:
           runOnce:
@@ -72,14 +100,14 @@ stages:
               steps:
                 - checkout: self
 
+                - download: current
+                  artifact: tfplan-${{ parameters.targetEnv }}
+                  displayName: Download Terraform Plan Artifact
+
                 - task: TerraformInstaller@1
                   displayName: Install Terraform
                   inputs:
                     terraformVersion: $(terraformVersion)
-
-                - script: |
-                    terraform -chdir=$(workingDir) fmt -check -recursive
-                  displayName: Terraform Format Check
 
                 - task: TerraformTaskV4@4
                   displayName: Terraform Init
@@ -93,19 +121,6 @@ stages:
                     backendAzureRmContainerName: $(tfstateContainer)
                     backendAzureRmKey: $(tfstateKey)
 
-                - script: |
-                    terraform -chdir=$(workingDir) validate
-                  displayName: Terraform Validate
-
-                - task: TerraformTaskV4@4
-                  displayName: Terraform Plan
-                  inputs:
-                    provider: azurerm
-                    command: plan
-                    workingDirectory: $(workingDir)
-                    environmentServiceNameAzureRM: $(serviceConnection)
-                    commandOptions: '-var-file="$(tfvarsFile)" -out=tfplan'
-
                 - task: TerraformTaskV4@4
                   displayName: Terraform Apply
                   inputs:
@@ -113,4 +128,4 @@ stages:
                     command: apply
                     workingDirectory: $(workingDir)
                     environmentServiceNameAzureRM: $(serviceConnection)
-                    commandOptions: '-auto-approve tfplan'
+                    commandOptions: '-auto-approve $(Pipeline.Workspace)/tfplan-${{ parameters.targetEnv }}/tfplan'
